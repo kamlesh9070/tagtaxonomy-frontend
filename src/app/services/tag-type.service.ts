@@ -1,5 +1,6 @@
 import { Injectable, resource } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 import { CreateTagTypeRequest, TagType, UpdateTagTypeRequest } from '../models/api.models';
 
 @Injectable({
@@ -8,13 +9,13 @@ import { CreateTagTypeRequest, TagType, UpdateTagTypeRequest } from '../models/a
 export class TagTypeService {
   constructor(private http: HttpClient) {}
 
-  list$ = resource({
-    loader: () => this.http.get<TagType[]>('/tag-types'),
+  list$ = resource<TagType[], unknown>({
+    loader: async () => firstValueFrom(this.http.get<TagType[]>('/tag-types')),
   });
 
   get(id: string) {
-    return resource({
-      loader: () => this.http.get<TagType>(`/tag-types/${id}`),
+    return resource<TagType, unknown>({
+      loader: async () => firstValueFrom(this.http.get<TagType>(`/tag-types/${id}`)),
     });
   }
 

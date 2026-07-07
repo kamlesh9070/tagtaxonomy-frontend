@@ -11,7 +11,7 @@ import { Router, RouterLink } from '@angular/router';
 
 import { TagTypeService } from '../../../services/tag-type.service';
 import { TagType } from '../../../models/api.models';
-import { ConfirmDialogComponent } from '../../dialogs/confirm-dialog/confirm-dialog.component';
+import { ConfirmDialogComponent } from '../../../shared/dialogs/confirm-dialog/confirm-dialog.component';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 
 @Component({
@@ -167,7 +167,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 export class TagTypeListComponent {
   displayedColumns: string[] = ['name', 'description', 'isMultiValue', 'isRequired', 'actions'];
 
-  tagTypes = computed(() => this.tagTypeService.list$.value() || []);
+  tagTypes = computed<TagType[]>(() => (this.tagTypeService.list$.value() as TagType[] | undefined) ?? []);
 
   constructor(
     public tagTypeService: TagTypeService,

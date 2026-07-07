@@ -1,6 +1,5 @@
-import { Component, Input, Output, EventEmitter, signal, computed } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { MatTreeModule, MatTreeFlatDataSource, MatTreeFlattener } from '@angular/material/tree';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -9,22 +8,13 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 
 import { TagValueTree } from '../../../models/api.models';
 import { TagValueService } from '../../../services/tag-value.service';
-import { ConfirmDialogComponent } from '../../dialogs/confirm-dialog/confirm-dialog.component';
-
-interface TreeNode {
-  name: string;
-  id: string;
-  children: TreeNode[];
-  isExpandable: boolean;
-  depth: number;
-}
+import { ConfirmDialogComponent } from '../../../shared/dialogs/confirm-dialog/confirm-dialog.component';
 
 @Component({
   selector: 'app-tag-value-tree',
   standalone: true,
   imports: [
     CommonModule,
-    MatTreeModule,
     MatButtonModule,
     MatIconModule,
     MatTooltipModule,
@@ -33,114 +23,31 @@ interface TreeNode {
   ],
   template: `
     <div class="tree-container">
-      <mat-tree [dataSource]="dataSource" [treeControl]="treeControl">
-        <mat-tree-node *matTreeNodeDef="let node" matTreeNodeToggle matTreeNodePadding>
-          <button
-            mat-icon-button
-            matTreeNodeToggle
-            [attr.aria-label]="'toggle ' + node.name"
-            class="toggle-button"
-          >
-            <mat-icon class="toggle-icon">
-              @if (node.isExpandable) {
-                {{ treeControl.isExpanded(node) ? 'expand_more' : 'chevron_right' }}
-              }
-            </mat-icon>
-          </button>
+      <ul class="tree-list">
+        <ng-container *ngTemplateOutlet="nodeTemplate; context: { $implicit: nodes }"></ng-container>
+      </ul>
+    </div>
 
+    <ng-template #nodeTemplate let-nodes>
+      <li *ngFor="let node of nodes">
+        <div class="node-row">
           <span class="node-label">{{ node.name }}</span>
-
           <span class="spacer"></span>
-
-          <button
-            mat-icon-button
-            color="accent"
-            (click)="editNode(node)"
-            matTooltip="Edit"
-            class="action-button"
-          >
+          <button mat-icon-button color="accent" (click)="editNode(node)" matTooltip="Edit">
             <mat-icon>edit</mat-icon>
           </button>
-
-          <button
-            mat-icon-button
-            color="warn"
-            (click)="deleteNode(node)"
-            matTooltip="Delete"
-            class="action-button"
-          >
+          <button mat-icon-button color="warn" (click)="deleteNode(node)" matTooltip="Delete">
             <mat-icon>delete</mat-icon>
           </button>
-
-          @if (node.depth < 5) {
-            <button
-              mat-icon-button
-              color="primary"
-              (click)="addChild(node)"
-              matTooltip="Add Child"
-              class="action-button"
-            >
-              <mat-icon>add_circle</mat-icon>
-            </button>
-          }
-        </mat-tree-node>
-
-        <mat-nested-tree-node *matTreeNodeDef="let node; when: hasChild">
-          <div class="node-wrapper">
-            <button
-              mat-icon-button
-              matTreeNodeToggle
-              [attr.aria-label]="'toggle ' + node.name"
-              class="toggle-button"
-            >
-              <mat-icon class="toggle-icon">
-                {{ treeControl.isExpanded(node) ? 'expand_more' : 'chevron_right' }}
-              </mat-icon>
-            </button>
-
-            <span class="node-label">{{ node.name }}</span>
-
-            <span class="spacer"></span>
-
-            <button
-              mat-icon-button
-              color="accent"
-              (click)="editNode(node)"
-              matTooltip="Edit"
-              class="action-button"
-            >
-              <mat-icon>edit</mat-icon>
-            </button>
-
-            <button
-              mat-icon-button
-              color="warn"
-              (click)="deleteNode(node)"
-              matTooltip="Delete"
-              class="action-button"
-            >
-              <mat-icon>delete</mat-icon>
-            </button>
-
-            @if (node.depth < 5) {
-              <button
-                mat-icon-button
-                color="primary"
-                (click)="addChild(node)"
-                matTooltip="Add Child"
-                class="action-button"
-              >
-                <mat-icon>add_circle</mat-icon>
-              </button>
-            }
-          </div>
-
-          <div [attr.aria-expanded]="treeControl.isExpanded(node)">
-            <ng-container matTreeNodeOutlet></ng-container>
-          </div>
-        </mat-nested-tree-node>
-      </mat-tree>
-    </div>
+          <button mat-icon-button color="primary" (click)="addChild(node)" matTooltip="Add Child">
+            <mat-icon>add_circle</mat-icon>
+          </button>
+        </div>
+        <ul *ngIf="node.children?.length" class="tree-list child-list">
+          <ng-container *ngTemplateOutlet="nodeTemplate; context: { $implicit: node.children }"></ng-container>
+        </ul>
+      </li>
+    </ng-template>
   `,
   styles: [`
     .tree-container {
@@ -150,50 +57,28 @@ interface TreeNode {
       padding: 10px;
     }
 
-    .node-wrapper {
+    .tree-list {
+      list-style: none;
+      padding-left: 16px;
+      margin: 0;
+    }
+
+    .child-list {
+      margin-top: 4px;
+    }
+
+    .node-row {
       display: flex;
       align-items: center;
-      padding: 8px 0;
+      padding: 6px 0;
     }
 
     .node-label {
-      flex: 0 1 auto;
-      padding: 0 8px;
-      min-width: 200px;
+      font-weight: 500;
     }
 
     .spacer {
       flex: 1 1 auto;
-    }
-
-    .toggle-button {
-      width: 36px;
-      height: 36px;
-      line-height: 36px;
-    }
-
-    .toggle-icon {
-      font-size: 20px;
-      width: 20px;
-      height: 20px;
-    }
-
-    .action-button {
-      margin-left: 4px;
-    }
-
-    mat-tree-node {
-      display: flex;
-      align-items: center;
-      padding: 8px 0;
-    }
-
-    [aria-expanded="true"] {
-      display: block;
-    }
-
-    [aria-expanded="false"] {
-      display: none;
     }
   `],
 })
@@ -202,70 +87,19 @@ export class TagValueTreeComponent {
   @Input() tagTypeId!: string;
   @Output() onRefresh = new EventEmitter<void>();
 
-  private transformer = (node: TreeNode, level: number) => ({
-    ...node,
-    level,
-  });
-
-  treeControl = new MatTreeFlatDataSource(
-    {
-      trackBy: (node: any) => node.id,
-      expandedParentSelector: (node: any, descendants: any[]) =>
-        node.children.length > 0 && descendants.length > 0,
-      nestedChildSelector: (node: any) => node.children,
-    },
-    new MatTreeFlattener(this.transformer, (node: any) => node.level, (node: any) => node.children?.length > 0, (node: any) => node.children)
-  );
-
-  dataSource: any;
-
-  hasChild = (_: number, node: any) => node.children && node.children.length > 0;
-
   constructor(
     private tagValueService: TagValueService,
     private snackBar: MatSnackBar,
     private dialog: MatDialog,
   ) {}
 
-  ngOnInit() {
-    this.updateTree();
-  }
-
-  ngOnChanges() {
-    this.updateTree();
-  }
-
-  private updateTree() {
-    const treeData = this.convertToTreeNodes(this.nodes);
-    this.dataSource = new MatTreeFlatDataSource(
-      {
-        trackBy: (node: any) => node.id,
-        expandedParentSelector: (node: any, descendants: any[]) =>
-          node.children.length > 0 && descendants.length > 0,
-        nestedChildSelector: (node: any) => node.children,
-      },
-      new MatTreeFlattener(this.transformer, (node: any) => node.level, (node: any) => node.children?.length > 0, (node: any) => node.children)
-    );
-    this.dataSource.data = treeData;
-  }
-
-  private convertToTreeNodes(nodes: TagValueTree[], depth = 0): TreeNode[] {
-    return nodes.map((node) => ({
-      id: node.id,
-      name: node.name,
-      children: this.convertToTreeNodes(node.children || [], depth + 1),
-      isExpandable: (node.children || []).length > 0,
-      depth,
-    }));
-  }
-
-  editNode(node: any) {
+  editNode(node: TagValueTree) {
     this.snackBar.open(`Edit feature for "${node.name}" coming soon`, 'Close', {
       duration: 3000,
     });
   }
 
-  deleteNode(node: any) {
+  deleteNode(node: TagValueTree) {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       data: {
         title: 'Delete Tag Value',
@@ -292,12 +126,9 @@ export class TagValueTreeComponent {
     });
   }
 
-  addChild(node: any) {
+  addChild(node: TagValueTree) {
     this.snackBar.open(`Add child feature for "${node.name}" coming soon`, 'Close', {
       duration: 3000,
     });
   }
 }
-
-import { MatTreeFlatDataSource, MatTreeFlattener } from '@angular/material/tree';
-import { Component, OnInit, OnChanges } from '@angular/core';

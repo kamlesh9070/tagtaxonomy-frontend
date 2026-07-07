@@ -1,5 +1,6 @@
 import { Injectable, resource } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 import { CreateTagValueRequest, TagValue, UpdateTagValueRequest, TagValueTree } from '../models/api.models';
 
 @Injectable({
@@ -9,9 +10,7 @@ export class TagValueService {
   constructor(private http: HttpClient) {}
 
   getTree(tagTypeId: string) {
-    return resource({
-      loader: () => this.http.get<TagValueTree[]>(`/tag-values/tree/${tagTypeId}`),
-    });
+    return this.http.get<TagValueTree[]>(`/tag-values/tree/${tagTypeId}`);
   }
 
   create(request: CreateTagValueRequest) {

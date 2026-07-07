@@ -11,11 +11,12 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatDialogModule } from '@angular/material/dialog';
 import { MatTreeModule } from '@angular/material/tree';
 import { MatDialog } from '@angular/material/dialog';
+import { firstValueFrom } from 'rxjs';
 
 import { TagTypeService } from '../../../services/tag-type.service';
 import { TagValueService } from '../../../services/tag-value.service';
 import { TagType, TagValueTree } from '../../../models/api.models';
-import { ConfirmDialogComponent } from '../../dialogs/confirm-dialog/confirm-dialog.component';
+import { ConfirmDialogComponent } from '../../../shared/dialogs/confirm-dialog/confirm-dialog.component';
 import { TagValueTreeComponent } from '../tag-value-tree/tag-value-tree.component';
 
 @Component({
@@ -82,7 +83,7 @@ import { TagValueTreeComponent } from '../tag-value-tree/tag-value-tree.componen
         } @else {
           <app-tag-value-tree
             [nodes]="tagValueTree()"
-            [tagTypeId]="selectedTagTypeId()"
+            [tagTypeId]="selectedTagTypeId() || ''"
             (onRefresh)="refreshTree()"
           ></app-tag-value-tree>
         }
@@ -137,7 +138,7 @@ export class TagValueListComponent implements OnInit {
   isLoadingTagTypes = signal(true);
   isLoadingTree = signal(false);
 
-  tagTypes = computed(() => this.tagTypeService.list$.value() || []);
+  tagTypes = computed<TagType[]>(() => (this.tagTypeService.list$.value() as TagType[] | undefined) ?? []);
   tagValueTree = computed<TagValueTree[]>(() => {
     // This will be set when the tree is loaded
     return this.currentTree();
@@ -167,18 +168,20 @@ export class TagValueListComponent implements OnInit {
     this.loadTree();
   }
 
-  private loadTree() {
+  private async loadTree() {
     if (!this.selectedTagTypeId()) return;
 
     this.isLoadingTree.set(true);
-    const treeResource = this.tagValueService.getTree(this.selectedTagTypeId()!);
-    treeResource.reload();
-
-    // Simulate loading
-    setTimeout(() => {
-      this.currentTree.set(treeResource.value() || []);
+    try {
+      const tree = await firstValueFrom(this.tagValueService.getTree(this.selectedTagTypeId()!));
+      this.currentTree.set(tree ?? []);
+    } catch (error) {
+      console.error('Failed to load tree:', error);
+      this.snackBar.open('Failed to load tag values', 'Close', { duration: 3000 });
+      this.currentTree.set([]);
+    } finally {
       this.isLoadingTree.set(false);
-    }, 500);
+    }
   }
 
   refreshTree() {
